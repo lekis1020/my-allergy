@@ -573,6 +573,33 @@ export type Database = {
           },
         ]
       }
+      paper_relevance: {
+        Row: {
+          allergy_p: number
+          clinical_immunology_p: number
+          judged_at: string
+          model: string
+          pmid: string
+          verdict: string
+        }
+        Insert: {
+          allergy_p: number
+          clinical_immunology_p: number
+          judged_at?: string
+          model: string
+          pmid: string
+          verdict: string
+        }
+        Update: {
+          allergy_p?: number
+          clinical_immunology_p?: number
+          judged_at?: string
+          model?: string
+          pmid?: string
+          verdict?: string
+        }
+        Relationships: []
+      }
       papers: {
         Row: {
           abstract: string | null

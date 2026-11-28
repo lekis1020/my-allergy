@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PubMedArticle } from "@/lib/pubmed/types";
+import type { RelevanceJudge, RelevanceVerdict } from "@/lib/relevance/decision";
+import { decideRelevance } from "@/lib/relevance/gate";
+import { getRelevanceJudge } from "@/lib/relevance/jev";
 import { classifyPaperTopics } from "@/lib/utils/topic-tags";
 
 export interface StoreResult {
@@ -7,6 +10,7 @@ export interface StoreResult {
   updated: number;
   unchanged: number;
   errors: number;
+  rejected: number;
   insertedPmids: string[];
 }
 
@@ -81,12 +85,14 @@ export function isPaperUnchanged(incoming: ComparablePaper, existing: Comparable
 export async function storePapers(
   supabase: SupabaseClient,
   journalId: string,
-  articles: PubMedArticle[]
+  articles: PubMedArticle[],
+  judge: RelevanceJudge | null = getRelevanceJudge()
 ): Promise<StoreResult> {
   let inserted = 0;
   let updated = 0;
   let unchanged = 0;
   let errors = 0;
+  let rejected = 0;
   const insertedPmids: string[] = [];
 
   // Process in batches
@@ -143,13 +149,21 @@ export async function storePapers(
         (existingRows ?? []).map((r) => [(r as { pmid: string }).pmid, r as unknown as ComparablePaper])
       );
 
+      const newArticles = batch.filter((article) => !existingByPmid.has(article.pmid));
+      const verdicts = judge
+        ? await decideRelevance(supabase, newArticles, judge)
+        : new Map<string, RelevanceVerdict>();
+
       // Partition the batch: only NEW or CHANGED papers are written. Unchanged
       // papers (the common case for a wide re-sync window) are skipped entirely
       // — no paper rewrite and, crucially, no author delete+reinsert.
       const articlesToWrite: PubMedArticle[] = [];
+      const rejectedPmids: string[] = [];
       for (const article of batch) {
         const existing = existingByPmid.get(article.pmid);
-        if (!existing) {
+        if (verdicts.get(article.pmid) === "out_of_scope") {
+          rejectedPmids.push(article.pmid);
+        } else if (!existing) {
           inserted++;
           insertedPmids.push(article.pmid);
           articlesToWrite.push(article);
@@ -159,6 +173,11 @@ export async function storePapers(
           updated++;
           articlesToWrite.push(article);
         }
+      }
+
+      if (rejectedPmids.length > 0) {
+        rejected += rejectedPmids.length;
+        console.log(`[Relevance] Rejected ${rejectedPmids.length} out-of-scope papers: ${rejectedPmids.join(", ")}`);
       }
 
       if (articlesToWrite.length === 0) {
@@ -248,5 +267,5 @@ export async function storePapers(
     }
   }
 
-  return { inserted, updated, unchanged, errors, insertedPmids };
+  return { inserted, updated, unchanged, errors, rejected, insertedPmids };
 }
