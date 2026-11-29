@@ -14,13 +14,11 @@ export async function GET(request: NextRequest) {
 
   const supabase = createAnonClient();
 
-  // Database: connectivity + latency
+  // Database: cheap connectivity probe (no exact COUNT)
   const dbStart = Date.now();
   let databaseCheck: { status: "ok" | "error"; latencyMs: number; error?: string };
   try {
-    const { error } = await supabase
-      .from("papers")
-      .select("id", { count: "exact", head: true });
+    const { error } = await supabase.from("papers").select("id").limit(1);
     const latencyMs = Date.now() - dbStart;
     databaseCheck = error
       ? { status: "error", latencyMs, error: error.message }
@@ -31,17 +29,6 @@ export async function GET(request: NextRequest) {
       latencyMs: Date.now() - dbStart,
       error: err instanceof Error ? err.message : "unknown",
     };
-  }
-
-  // Paper count
-  let paperCount: number | null = null;
-  try {
-    const { count, error } = await supabase
-      .from("papers")
-      .select("*", { count: "exact", head: true });
-    if (!error) paperCount = count ?? 0;
-  } catch {
-    // paperCount stays null
   }
 
   // Last sync: most recent successful sync_logs entry (supports legacy "completed")
@@ -81,7 +68,7 @@ export async function GET(request: NextRequest) {
       checks: {
         database: databaseCheck,
         lastSync: lastSyncCheck,
-        paperCount,
+        paperCount: null, // no longer computed (avoids exact COUNT on hot path)
       },
     },
     { status: allOk ? 200 : 503 }
