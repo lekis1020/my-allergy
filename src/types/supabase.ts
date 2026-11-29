@@ -600,6 +600,30 @@ export type Database = {
         }
         Relationships: []
       }
+      paper_topics: {
+        Row: {
+          judged_at: string
+          model: string
+          pmid: string
+          scores: Json
+          tags: string[]
+        }
+        Insert: {
+          judged_at?: string
+          model: string
+          pmid: string
+          scores: Json
+          tags: string[]
+        }
+        Update: {
+          judged_at?: string
+          model?: string
+          pmid?: string
+          scores?: Json
+          tags?: string[]
+        }
+        Relationships: []
+      }
       papers: {
         Row: {
           abstract: string | null

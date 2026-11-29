@@ -31,6 +31,9 @@ function fakeSupabase(state: FakeDbState = {}) {
               const existing = new Set(state.existingPmids ?? []);
               return { data: pmids.filter((p) => existing.has(p)).map((pmid) => ({ pmid })), error: null };
             }
+            if (table === "paper_topics") {
+              return { data: [], error: null };
+            }
             if (state.relevanceLookupError) {
               return { data: null, error: { message: "relation does not exist" } };
             }
