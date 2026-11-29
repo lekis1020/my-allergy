@@ -50,6 +50,7 @@ export type TopicTag =
   | "drug_allergy"
   | "eosinophilic_disorders"
   | "immunodeficiency"
+  | "immunology"
   | "food_allergy"
   | "allergen_immunotherapy"
   | "others";

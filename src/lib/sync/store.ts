@@ -103,8 +103,9 @@ export async function storePapers(
   for (let batchStart = 0; batchStart < articles.length; batchStart += BATCH_SIZE) {
     const batch = articles.slice(batchStart, batchStart + BATCH_SIZE);
 
-    // Keyword tags are the fail-open baseline (migration 00045). Stored or
-    // fresh Jev tags override them when available — see decideTopics.
+    // Keyword tags are the fail-open baseline (migration 00045), including
+    // the `immunology` foundational bucket. Stored or fresh Jev tags override
+    // them when available — see decideTopics / preferDiseaseOverImmunology.
     const keywordTagsByPmid = new Map<string, string[]>(
       batch.map((article) => [
         article.pmid,

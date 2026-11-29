@@ -13,7 +13,7 @@ import { createServiceClient } from "@/lib/supabase/server";
  * `data.journalSlug` to limit the run to one journal.
  *
  * Page size is smaller than the relevance backfill because each judgment asks
- * 11 noul questions (one per topic) rather than 2.
+ * 12 noul questions (one per topic, including immunology) rather than 2.
  */
 const PAGE_SIZE = 100;
 

@@ -45,6 +45,9 @@ describe("createJevTopicClassifier", () => {
     for (const topic of CLASSIFIABLE_TOPICS) {
       expect(body.questions[topic]).toEqual(TOPIC_QUESTIONS[topic]);
     }
+    expect(body.questions.immunology.type).toBe("noul");
+    expect(body.questions.immunology.criteria.true).toMatch(/foundational immunology/i);
+    expect(body.questions.immunology.criteria.false).toMatch(/immunodeficiency\/IEI/i);
   });
 
   it("parses every topic noul into scores", async () => {

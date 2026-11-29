@@ -91,7 +91,17 @@ export const TOPIC_QUESTIONS: Record<ClassifiableTopic, NoulQuestion> = {
     instructions: "Is the paper's main subject immunodeficiency or inborn errors of immunity?",
     criteria: {
       true: "The main subject is primary immunodeficiency, IEI, CVID, SCID, IgA deficiency, immunoglobulin replacement, or newborn screening for immunodeficiency.",
-      false: "Immunodeficiency is absent or incidental; the main subject is allergy, autoimmunity, or infection without an IEI focus.",
+      false: "Immunodeficiency is absent or incidental; the main subject is allergy, autoimmunity, basic immunology without IEI, or infection without an IEI focus.",
+    },
+  },
+  immunology: {
+    type: "noul",
+    instructions:
+      "Is the paper's main subject basic or general immunology (immune mechanisms) rather than a specific allergic or immunodeficiency disease?",
+    criteria: {
+      true: "The main subject is foundational immunology — for example innate or adaptive immunity, T/B cell biology, antigen presentation, cytokines or chemokine networks, complement as a general pathway, mucosal immunity, immune tolerance mechanisms, or systems immunology — without a clinical disease silo as the primary focus.",
+      false:
+        "The main subject is a disease topic (asthma, rhinitis, urticaria, angioedema, anaphylaxis, atopic dermatitis, drug allergy, eosinophilic disease, food allergy, allergen immunotherapy) or clinical immunodeficiency/IEI, or the paper is outside immunology entirely.",
     },
   },
   food_allergy: {

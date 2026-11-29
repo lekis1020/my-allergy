@@ -121,3 +121,22 @@ describe("classifyPaperTopics — angioedema", () => {
     expect(TOPIC_META.angioedema.label).toBe("Angioedema");
   });
 });
+
+describe("classifyPaperTopics — immunology", () => {
+  it("tags foundational innate/adaptive immunity papers as immunology", () => {
+    const tags = classifyPaperTopics({
+      title: "Systems immunology of antigen presentation and germinal centers",
+      abstract:
+        "We review innate immunity and adaptive immunity, focusing on antigen presentation and germinal center biology.",
+      keywords: ["innate immunity", "adaptive immunity", "antigen presentation"],
+      meshTerms: ["Immunity, Innate", "Antigen Presentation"],
+    });
+    expect(tags).toContain("immunology");
+    expect(tags).not.toContain("immunodeficiency");
+  });
+
+  it("exposes a TOPIC_META entry for immunology", () => {
+    expect(TOPIC_META.immunology).toBeDefined();
+    expect(TOPIC_META.immunology.label).toBe("Immunology");
+  });
+});
