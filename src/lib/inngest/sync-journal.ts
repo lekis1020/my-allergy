@@ -218,7 +218,7 @@ export const syncJournalFn = inngest.createFunction(
         }
       });
 
-      console.log(`[Inngest] Synced ${journal.abbreviation}: ${articles.length} found, ${storeResult.inserted} inserted, enriched ${enrichResult.enriched}, citations ${citationResult.citationsInserted}, embedded ${embedResult.embedded}`);
+      console.log(`[Inngest] Synced ${journal.abbreviation}: ${articles.length} found, ${storeResult.inserted} inserted, ${storeResult.rejected} rejected, enriched ${enrichResult.enriched}, citations ${citationResult.citationsInserted}, embedded ${embedResult.embedded}`);
 
       return {
         journal: journal.abbreviation,

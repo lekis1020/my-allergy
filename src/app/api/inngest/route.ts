@@ -12,6 +12,7 @@ import {
   embedPapersFn,
   backfillTopicsFn,
   buildWeeklyTrendingFn,
+  backfillRelevanceFn,
 } from "@/lib/inngest/functions";
 
 export const { GET, POST, PUT } = serve({
@@ -28,5 +29,6 @@ export const { GET, POST, PUT } = serve({
     embedPapersFn,
     backfillTopicsFn,
     buildWeeklyTrendingFn,
+    backfillRelevanceFn,
   ],
 });
