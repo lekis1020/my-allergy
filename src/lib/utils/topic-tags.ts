@@ -1,4 +1,5 @@
 import type { TopicTag } from "@/types/filters";
+import { preferDiseaseOverImmunology } from "@/lib/topics/decision";
 
 interface TopicSignals {
   title: string;
@@ -148,6 +149,29 @@ const TOPIC_CONFIG: Record<Exclude<TopicTag, "others">, TopicConfig> = {
       "wiskott aldrich",
     ],
   },
+  immunology: {
+    label: "Immunology",
+    terms: [
+      // Foundational / basic immunology — avoid bare "immunology" and clinical
+      // IEI vocabulary (those belong to immunodeficiency) and disease names.
+      "innate immunity",
+      "adaptive immunity",
+      "antigen presentation",
+      "major histocompatibility",
+      "toll like receptor",
+      "toll-like receptor",
+      "germinal center",
+      "immune repertoire",
+      "systems immunology",
+      "basic immunology",
+      "mucosal immunity",
+      "immune tolerance",
+      "cytokine network",
+      "chemokine",
+      "dendritic cell biology",
+      "lymphocyte biology",
+    ],
+  },
   food_allergy: {
     label: "Food Allergy",
     terms: [
@@ -264,6 +288,10 @@ export const TOPIC_META: Record<TopicTag, { label: string; className: string }> 
     label: "Immunodeficiency",
     className: "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-900/30 dark:text-violet-300",
   },
+  immunology: {
+    label: "Immunology",
+    className: "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300",
+  },
   food_allergy: {
     label: "Food Allergy",
     className: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300",
@@ -315,7 +343,9 @@ export function classifyPaperTopics(signals: TopicSignals): TopicTag[] {
     .slice(0, 3)
     .map((item) => item.topic);
 
-  return selected.length > 0 ? selected : ["others"];
+  if (selected.length === 0) return ["others"];
+  // Same disease-over-immunology rule as Jev tagsFromScores.
+  return preferDiseaseOverImmunology(selected);
 }
 
 function scoreSource(text: string, terms: string[], weight: number): number {

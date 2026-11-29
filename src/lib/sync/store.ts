@@ -3,6 +3,9 @@ import type { PubMedArticle } from "@/lib/pubmed/types";
 import type { RelevanceJudge, RelevanceVerdict } from "@/lib/relevance/decision";
 import { decideRelevance } from "@/lib/relevance/gate";
 import { getRelevanceJudge } from "@/lib/relevance/jev";
+import { decideTopics } from "@/lib/topics/classify";
+import type { TopicClassifier } from "@/lib/topics/decision";
+import { getTopicClassifier } from "@/lib/topics/jev";
 import { classifyPaperTopics } from "@/lib/utils/topic-tags";
 
 export interface StoreResult {
@@ -86,7 +89,8 @@ export async function storePapers(
   supabase: SupabaseClient,
   journalId: string,
   articles: PubMedArticle[],
-  judge: RelevanceJudge | null = getRelevanceJudge()
+  judge: RelevanceJudge | null = getRelevanceJudge(),
+  topicClassifier: TopicClassifier | null = getTopicClassifier()
 ): Promise<StoreResult> {
   let inserted = 0;
   let updated = 0;
@@ -99,11 +103,10 @@ export async function storePapers(
   for (let batchStart = 0; batchStart < articles.length; batchStart += BATCH_SIZE) {
     const batch = articles.slice(batchStart, batchStart + BATCH_SIZE);
 
-    // Classify topics once per article, at store time, so topic filters can
-    // read the persisted column instead of re-scanning every abstract
-    // (see migration 00045). Reused for both the unchanged-comparison
-    // and the row we write.
-    const topicTagsByPmid = new Map<string, string[]>(
+    // Keyword tags are the fail-open baseline (migration 00045), including
+    // the `immunology` foundational bucket. Stored or fresh Jev tags override
+    // them when available — see decideTopics / preferDiseaseOverImmunology.
+    const keywordTagsByPmid = new Map<string, string[]>(
       batch.map((article) => [
         article.pmid,
         classifyPaperTopics({
@@ -114,6 +117,7 @@ export async function storePapers(
         }),
       ])
     );
+    const topicTagsByPmid = new Map<string, string[]>(keywordTagsByPmid);
 
     const toComparable = (article: PubMedArticle): ComparablePaper => ({
       title: article.title,
@@ -131,6 +135,13 @@ export async function storePapers(
     });
 
     try {
+      // Prefer already-stored Jev tags for the unchanged comparison so a
+      // re-sync does not thrash papers.topic_tags back to keywords.
+      const storedTopicTags = await decideTopics(supabase, batch, null);
+      for (const [pmid, tags] of storedTopicTags) {
+        topicTagsByPmid.set(pmid, tags);
+      }
+
       const pmids = batch.map((a) => a.pmid);
 
       // Load existing rows (with comparable fields) to detect new/changed/unchanged.
@@ -182,6 +193,16 @@ export async function storePapers(
 
       if (articlesToWrite.length === 0) {
         continue;
+      }
+
+      // Jev-classify papers we are about to write that lack a stored judgment.
+      // Fail-open: decideTopics omits failures, so keyword tags stay in place.
+      // Relevance rejects never reach this path, so the allergy gate is untouched.
+      if (topicClassifier) {
+        const jevTags = await decideTopics(supabase, articlesToWrite, topicClassifier);
+        for (const [pmid, tags] of jevTags) {
+          topicTagsByPmid.set(pmid, tags);
+        }
       }
 
       const writtenAt = new Date().toISOString();

@@ -162,6 +162,20 @@ export const TOPIC_TREE: TopicCategory[] = [
     ],
   },
   {
+    id: "immunology",
+    label: "Immunology",
+    searchQuery: "immunology",
+    colorClass: "text-indigo-500",
+    subtopics: [
+      { label: "Innate Immunity", searchQuery: "innate immunity" },
+      { label: "Adaptive Immunity", searchQuery: "adaptive immunity" },
+      { label: "T/B Cell Biology", searchQuery: "T cell B cell immunology" },
+      { label: "Cytokines", searchQuery: "cytokine immunology" },
+      { label: "Antigen Presentation", searchQuery: "antigen presentation" },
+      { label: "Immune Tolerance", searchQuery: "immune tolerance" },
+    ],
+  },
+  {
     id: "cross_cutting",
     label: "Cross-Cutting Topics",
     searchQuery: "allergy immunology",
