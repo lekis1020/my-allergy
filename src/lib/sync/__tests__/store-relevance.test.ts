@@ -176,13 +176,50 @@ describe("storePapers relevance gate", () => {
     expect(result).toMatchObject({ inserted: 1, rejected: 0 });
   });
 
-  it("never judges a paper that is already stored", async () => {
-    const db = fakeSupabase({ existingPmids: [outOfScope.pmid] });
-    const judge = fakeJudge({ [outOfScope.pmid]: hypothyroidScores });
+  it("does not re-judge an existing paper that already has a verdict", async () => {
+    const db = fakeSupabase({
+      existingPmids: [inScope.pmid],
+      storedVerdicts: { [inScope.pmid]: "in_scope" },
+    });
+    const judge = fakeJudge({});
 
-    const result = await storePapers(db.client, "journal-1", [outOfScope], judge);
+    const result = await storePapers(db.client, "journal-1", [inScope], judge);
 
     expect(judge).not.toHaveBeenCalled();
-    expect(result).toMatchObject({ inserted: 0, updated: 1, rejected: 0 });
+    expect(db.upsertedRows("paper_relevance")).toEqual([]);
+    expect(result).toMatchObject({ inserted: 0, rejected: 0 });
+  });
+
+  it("fail on first sync → judgment stored on next sync", async () => {
+    // Sync 1: Jev fails → paper admitted with no paper_relevance row.
+    const first = fakeSupabase();
+    const failingJudge = fakeJudge({});
+
+    const firstResult = await storePapers(first.client, "journal-1", [outOfScope], failingJudge);
+
+    expect(failingJudge).toHaveBeenCalledOnce();
+    expect(first.upsertedRows("papers").map((row) => row.pmid)).toEqual([outOfScope.pmid]);
+    expect(first.upsertedRows("paper_relevance")).toEqual([]);
+    expect(firstResult).toMatchObject({ inserted: 1, rejected: 0 });
+
+    // Sync 2: paper already in papers, still no verdict → retry judge and store it.
+    // out_of_scope means no paper rewrite; the verdict alone hides the row via RLS.
+    const second = fakeSupabase({ existingPmids: [outOfScope.pmid] });
+    const recoveringJudge = fakeJudge({ [outOfScope.pmid]: hypothyroidScores });
+
+    const secondResult = await storePapers(second.client, "journal-1", [outOfScope], recoveringJudge);
+
+    expect(recoveringJudge).toHaveBeenCalledOnce();
+    expect(second.upsertedRows("paper_relevance")).toEqual([
+      {
+        pmid: outOfScope.pmid,
+        verdict: "out_of_scope",
+        allergy_p: 0.04,
+        clinical_immunology_p: 0.08,
+        model: MODEL,
+      },
+    ]);
+    expect(second.upsertedRows("papers")).toEqual([]);
+    expect(secondResult).toMatchObject({ inserted: 0, rejected: 1 });
   });
 });

@@ -160,14 +160,20 @@ export async function storePapers(
         (existingRows ?? []).map((r) => [(r as { pmid: string }).pmid, r as unknown as ComparablePaper])
       );
 
-      const newArticles = batch.filter((article) => !existingByPmid.has(article.pmid));
+      // Judge the whole batch, not only new PMIDs. decideRelevance skips rows
+      // that already have a paper_relevance verdict and only calls Jev for the
+      // rest — including papers admitted fail-open on a prior sync when the
+      // judge errored (no verdict stored). Without this retry, those papers
+      // stay in `papers` forever with no judgment.
       const verdicts = judge
-        ? await decideRelevance(supabase, newArticles, judge)
+        ? await decideRelevance(supabase, batch, judge)
         : new Map<string, RelevanceVerdict>();
 
       // Partition the batch: only NEW or CHANGED papers are written. Unchanged
       // papers (the common case for a wide re-sync window) are skipped entirely
       // — no paper rewrite and, crucially, no author delete+reinsert.
+      // out_of_scope (fresh or stored) never writes: for a prior fail-open
+      // admission the verdict alone is enough — RLS hides the existing row.
       const articlesToWrite: PubMedArticle[] = [];
       const rejectedPmids: string[] = [];
       for (const article of batch) {
