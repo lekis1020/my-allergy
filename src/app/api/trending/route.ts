@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAnonClient, createServiceClient } from "@/lib/supabase/server";
 import { toPaperDto, PAPER_FEED_SELECT } from "@/lib/papers/transform";
+import { isTrendingCandidate } from "@/lib/trending/eligibility";
 import {
   computeWeeklyTrending,
   isoWeekStart,
@@ -51,9 +52,9 @@ async function handleDefaultWindow() {
 
   const allPapers = (data || []).map((row) => toPaperDto(row));
 
-  // Keep only papers with at least one allergy-related topic tag
+  // Candidate eligibility uses keywords; displayed topic_tags may differ.
   const papers = allPapers
-    .filter((p) => p.topic_tags.some((tag) => tag !== "others"))
+    .filter(isTrendingCandidate)
     .slice(0, RESULT_LIMIT);
 
   const response = NextResponse.json({
