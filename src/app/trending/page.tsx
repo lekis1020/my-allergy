@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { createAnonClient } from "@/lib/supabase/server";
 import { toPaperDto, PAPER_FEED_SELECT } from "@/lib/papers/transform";
+import { isTrendingCandidate } from "@/lib/trending/eligibility";
 import { TrendingFeed } from "@/components/papers/trending-feed";
 import { TrendingInsightsDrawer } from "@/components/papers/trending-insights-drawer";
 import { TopFirstAuthors } from "@/components/insights/top-first-authors";
@@ -45,9 +46,9 @@ async function fetchTrendingPapers() {
 
   const allPapers = (data || []).map((row) => toPaperDto(row));
 
-  // Keep only papers with at least one allergy-related topic tag
+  // Candidate eligibility uses keywords; displayed topic_tags may differ.
   return allPapers
-    .filter((p) => p.topic_tags.some((tag) => tag !== "others"))
+    .filter(isTrendingCandidate)
     .slice(0, RESULT_LIMIT);
 }
 

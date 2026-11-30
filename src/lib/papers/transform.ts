@@ -1,6 +1,6 @@
 import { decodeHtmlEntities } from "@/lib/utils/html-entities";
 import { classifyPaperTopics } from "@/lib/utils/topic-tags";
-import type { PaperWithJournal } from "@/types/filters";
+import type { PaperWithJournal, TopicTag } from "@/types/filters";
 
 /**
  * The canonical select for any query whose rows feed toPaperDto(). Every
@@ -11,7 +11,7 @@ import type { PaperWithJournal } from "@/types/filters";
  */
 export const PAPER_FEED_SELECT = `
       id, pmid, doi, title, abstract, ai_summary, publication_date, epub_date,
-      volume, issue, pages, keywords, mesh_terms, citation_count, journal_id, publication_types,
+      volume, issue, pages, keywords, mesh_terms, topic_tags, citation_count, journal_id, publication_types,
       journals!inner (id, name, abbreviation, color, slug),
       paper_authors (last_name, first_name, initials, affiliation, position)
     ` as const;
@@ -29,6 +29,7 @@ export interface PaperRow {
   pages: string | null;
   keywords: string[] | null;
   mesh_terms: string[] | null;
+  topic_tags: string[] | null;
   ai_summary: string | null;
   citation_count: number | null;
   journal_id: string;
@@ -59,7 +60,9 @@ export function toPaperDto(paper: PaperRow): PaperWithJournal {
   const decodedTitle = decodeHtmlEntities(String(paper.title ?? ""));
   const decodedAbstract =
     typeof paper.abstract === "string" ? decodeHtmlEntities(paper.abstract) : null;
-  const topicTags = classifyPaperTopics({
+  // A stored array can be a Jev decision or the ingest keyword fallback.
+  // Preserve even an empty array; only NULL means there is no stored value.
+  const topicTags = (paper.topic_tags as TopicTag[] | null) ?? classifyPaperTopics({
     title: decodedTitle,
     abstract: decodedAbstract,
     keywords,
